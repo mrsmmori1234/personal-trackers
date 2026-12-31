@@ -1,4 +1,5 @@
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+import hashlib
 from zoneinfo import ZoneInfo
 import streamlit as st
 
@@ -17,13 +18,30 @@ from tracker import (
 )
 
 
+def _auth_token(password: str) -> str:
+    return hashlib.sha256(f"exercise-tracker:{password}".encode()).hexdigest()
+
+
 def _authenticated() -> bool:
     password = st.secrets.get("app_password", "")
     if not password or st.session_state.get("authed"):
         return True
+    # Remember this device for 90 days via a cookie holding a hash token,
+    # so phones do not need the password every visit.
+    from streamlit_cookies_controller import CookieController
+
+    cookies = CookieController()
+    if cookies.get("exercise_tracker_auth") == _auth_token(password):
+        st.session_state["authed"] = True
+        return True
     entered = st.text_input("Password", type="password")
     if st.button("Unlock"):
         if entered == password:
+            cookies.set(
+                "exercise_tracker_auth",
+                _auth_token(password),
+                expires=datetime.now() + timedelta(days=90),
+            )
             st.session_state["authed"] = True
             st.rerun()
         st.error("Invalid password")
