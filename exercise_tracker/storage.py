@@ -90,9 +90,20 @@ def save_logs(df: pd.DataFrame, sha: str | None, filename: str = "exercise.csv")
             "content": base64.b64encode(csv_text.encode("utf-8")).decode("ascii"),
             "branch": cfg["branch"],
         }
+        if not sha:
+            # Re-check current sha right before writing (file may exist).
+            try:
+                sha = _gh_api("GET", url + f"?ref={cfg['branch']}", cfg["token"]).get("sha")
+            except urllib.error.HTTPError:
+                sha = None
         if sha:
             payload["sha"] = sha
-        _gh_api("PUT", url, cfg["token"], payload=payload)
+        try:
+            _gh_api("PUT", url, cfg["token"], payload=payload)
+        except urllib.error.HTTPError as e:
+            st.error(f"GitHub save failed (HTTP {e.code}) for {cfg['path']}. "
+                     "Check the token has Contents: Read and write for this repo.")
+            raise
         return
 
     local = LOCAL_CSV.parent / filename
