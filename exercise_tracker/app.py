@@ -120,7 +120,11 @@ def main() -> None:
             _routine_column("🌙", "Night", "Night", NIGHT_EXERCISES, "Night" in done)
 
     st.subheader("📅 Calendar")
-    st.markdown(render_calendar_html(df, months_count=3, today=today), unsafe_allow_html=True)
+    months = 1
+    if not df.empty:
+        first = df["Date"].min()
+        months = (today.year - first.year) * 12 + (today.month - first.month) + 1
+    st.markdown(render_calendar_html(df, months_count=max(months, 1), today=today), unsafe_allow_html=True)
 
 
 if __name__ == "__main__":
