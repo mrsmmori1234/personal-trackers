@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+from datetime import date
+from io import StringIO
+from pathlib import Path
+import base64
+import json
+import urllib.error
+import urllib.request
+import pandas as pd
+import streamlit as st
+
+COLUMNS = ["Date", "TimeOfDay", "Exercise"]
+LOCAL_CSV = Path(__file__).resolve().parent / "data" / "exercise.csv"
+
+
+def _github_config() -> dict[str, str] | None:
+    cfg = st.secrets.get("github", {})
+    token = cfg.get("token", "")
+    repo = cfg.get("repo", "")
+    if not (token and repo):
+        return None
+    return {
+        "token": token,
+        "repo": repo,
+        "path": cfg.get("path", "exercise_tracker/data/exercise.csv"),
+        "branch": cfg.get("branch", "main"),
+    }
+
+
+def is_github_enabled() -> bool:
+    return _github_config() is not None
+
+
+def _gh_api(method: str, url: str, token: str, payload: dict | None = None) -> dict:
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "exercise-tracker",
+    }
+    body = json.dumps(payload).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    with urllib.request.urlopen(req, timeout=15) as res:
+        return json.loads(res.read().decode("utf-8"))
+
+
+def _normalize(df: pd.DataFrame) -> pd.DataFrame:
+    if df.empty:
+        return pd.DataFrame(columns=COLUMNS)
+    out = df.copy()
+    out["Date"] = pd.to_datetime(out["Date"]).dt.date
+    out["TimeOfDay"] = out.get("TimeOfDay", "Morning").fillna("Morning")
+    return out[COLUMNS]
+
+
+def load_logs() -> tuple[pd.DataFrame, str | None]:
+    cfg = _github_config()
+    if cfg:
+        url = f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}?ref={cfg['branch']}"
+        try:
+            res = _gh_api("GET", url, cfg["token"])
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                return pd.DataFrame(columns=COLUMNS), None
+            raise
+        raw = base64.b64decode(res.get("content", "").replace("\n", "")).decode("utf-8")
+        return _normalize(pd.read_csv(StringIO(raw))), res.get("sha")
+
+    LOCAL_CSV.parent.mkdir(parents=True, exist_ok=True)
+    if not LOCAL_CSV.exists():
+        LOCAL_CSV.write_text(",".join(COLUMNS) + "\n", encoding="utf-8")
+    return _normalize(pd.read_csv(LOCAL_CSV)), None
+
+
+def save_logs(df: pd.DataFrame, sha: str | None) -> None:
+    out = _normalize(df)
+    out_for_csv = out.assign(Date=out["Date"].astype(str))
+    csv_text = out_for_csv.to_csv(index=False, encoding="utf-8")
+
+    cfg = _github_config()
+    if cfg:
+        url = f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}"
+        payload = {
+            "message": f"Update exercise log ({date.today().isoformat()})",
+            "content": base64.b64encode(csv_text.encode("utf-8")).decode("ascii"),
+            "branch": cfg["branch"],
+        }
+        if sha:
+            payload["sha"] = sha
+        _gh_api("PUT", url, cfg["token"], payload=payload)
+        return
+
+    LOCAL_CSV.parent.mkdir(parents=True, exist_ok=True)
+    LOCAL_CSV.write_text(csv_text, encoding="utf-8")
