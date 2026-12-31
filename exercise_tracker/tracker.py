@@ -55,7 +55,9 @@ def _shift_month(year: int, month: int, delta: int) -> tuple[int, int]:
 
 def _cell_style(periods: set[str], is_today: bool) -> tuple[str, str, str]:
     has_m, has_n = "Morning" in periods, "Night" in periods
-    if has_m and has_n:
+    if "Daily" in periods:
+        badge, bg, fg = "🧘", "#dcfce7", "#166534"
+    elif has_m and has_n:
         badge, bg, fg = "🌅🌙", "#dcfce7", "#166534"
     elif has_m:
         badge, bg, fg = "🌅", "#fef3c7", "#92400e"
