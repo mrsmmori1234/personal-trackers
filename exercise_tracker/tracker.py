@@ -104,7 +104,8 @@ def render_calendar_html(df: pd.DataFrame, months_count: int = 3, today: date | 
         for _, r in df.dropna(subset=["Date"]).iterrows():
             status_map.setdefault(r["Date"], set()).add(str(r["TimeOfDay"]))
 
-    months = [_shift_month(today.year, today.month, -i) for i in range(months_count - 1, -1, -1)]
+    # Newest month first: leftmost on desktop, topmost when stacked on mobile.
+    months = [_shift_month(today.year, today.month, -i) for i in range(months_count)]
     cards = "".join(_month_table_html(y, m, status_map, today) for y, m in months)
     return (
         "<div style='display:flex;flex-direction:row;gap:14px;overflow-x:auto;"
