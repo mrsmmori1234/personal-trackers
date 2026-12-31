@@ -62,16 +62,12 @@ def load_logs() -> tuple[pd.DataFrame, str | None]:
             res = _gh_api("GET", url, cfg["token"])
         except urllib.error.HTTPError as e:
             if e.code == 404:
+                # ファイル未作成か、repo/branch指定を確認
                 return pd.DataFrame(columns=COLUMNS), None
-            raise
+            st.error(f"GitHub API GET failed (HTTP {e.code}). Check token permissions, repo, and branch.")
+            return pd.DataFrame(columns=COLUMNS), None
         raw = base64.b64decode(res.get("content", "").replace("\n", "")).decode("utf-8")
         return _normalize(pd.read_csv(StringIO(raw))), res.get("sha")
-
-    LOCAL_CSV.parent.mkdir(parents=True, exist_ok=True)
-    if not LOCAL_CSV.exists():
-        LOCAL_CSV.write_text(",".join(COLUMNS) + "\n", encoding="utf-8")
-    return _normalize(pd.read_csv(LOCAL_CSV)), None
-
 
 def save_logs(df: pd.DataFrame, sha: str | None) -> None:
     out = _normalize(df)
