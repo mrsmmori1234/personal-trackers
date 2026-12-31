@@ -90,21 +90,22 @@ def save_logs(df: pd.DataFrame, sha: str | None, filename: str = "exercise.csv")
             "content": base64.b64encode(csv_text.encode("utf-8")).decode("ascii"),
             "branch": cfg["branch"],
         }
-        if not sha:
-            # Re-check current sha right before writing (file may exist).
+        # Always fetch the current sha right before writing; retry on 409
+        # (sha conflict) with a fresh sha.
+        for attempt in range(3):
             try:
-                sha = _gh_api("GET", url + f"?ref={cfg['branch']}", cfg["token"]).get("sha")
+                payload["sha"] = _gh_api(
+                    "GET", url + f"?ref={cfg['branch']}", cfg["token"]).get("sha")
             except urllib.error.HTTPError:
-                sha = None
-        if sha:
-            payload["sha"] = sha
-        try:
-            _gh_api("PUT", url, cfg["token"], payload=payload)
-        except urllib.error.HTTPError as e:
-            st.error(f"GitHub save failed (HTTP {e.code}) for {cfg['path']}. "
-                     "Check the token has Contents: Read and write for this repo.")
-            raise
-        return
+                payload.pop("sha", None)
+            try:
+                _gh_api("PUT", url, cfg["token"], payload=payload)
+                return
+            except urllib.error.HTTPError as e:
+                if e.code == 409 and attempt < 2:
+                    continue
+                st.error(f"GitHub save failed (HTTP {e.code}) for {cfg['path']}.")
+                raise
 
     local = LOCAL_CSV.parent / filename
     local.parent.mkdir(parents=True, exist_ok=True)
