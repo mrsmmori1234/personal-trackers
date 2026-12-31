@@ -30,6 +30,10 @@ def _authenticated() -> bool:
     # so phones do not need the password every visit.
     from streamlit_cookies_controller import CookieController
 
+    # Bookmark link with token also works (handy on phones).
+    if st.query_params.get("k") == _auth_token(password):
+        st.session_state["authed"] = True
+        return True
     cookies = CookieController()
     if cookies.get("exercise_tracker_auth") == _auth_token(password):
         st.session_state["authed"] = True
@@ -40,7 +44,7 @@ def _authenticated() -> bool:
             cookies.set(
                 "exercise_tracker_auth",
                 _auth_token(password),
-                expires=datetime.now() + timedelta(days=90),
+                max_age=90 * 24 * 60 * 60,
             )
             st.session_state["authed"] = True
             st.rerun()
@@ -89,6 +93,11 @@ def main() -> None:
 
     today = today_sgt()
     df, _ = load_logs()
+    _pw = st.secrets.get("app_password", "")
+    if _pw and st.query_params.get("k") != _auth_token(_pw):
+        with st.expander("📱 携帯用ブックマークリンク（パスワード不要）"):
+            st.code(f"?k={_auth_token(_pw)}", language=None)
+            st.caption("このURLの末尾に上の文字列を付けたリンクをブックマーク／ホーム画面に追加すると、次からパスワードなしで開けます。")
     done = set(df.loc[df["Date"] == today, "TimeOfDay"]) if not df.empty else set()
     streak = calculate_streak(df, today)
 
