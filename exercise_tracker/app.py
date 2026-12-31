@@ -31,7 +31,7 @@ PROFILES = {
         "label": "Hitomi",
         "password_key": "hitomi_password",
         "file": "exercise_hitomi.csv",
-        "routines": [("🧘", "Daily", "Daily", ["Yoga", "Stretching"])],
+        "routines": [("🧘", "Daily", "Daily", ["Strength Training (5 min)"])],
     },
 }
 
