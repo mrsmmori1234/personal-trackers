@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from io import StringIO
 from pathlib import Path
 import base64
@@ -78,7 +79,7 @@ def save_logs(df: pd.DataFrame, sha: str | None) -> None:
     if cfg:
         url = f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}"
         payload = {
-            "message": f"Update exercise log ({date.today().isoformat()})",
+            "message": f"Update exercise log ({datetime.now(ZoneInfo("Asia/Singapore")).date().isoformat()})",
             "content": base64.b64encode(csv_text.encode("utf-8")).decode("ascii"),
             "branch": cfg["branch"],
         }

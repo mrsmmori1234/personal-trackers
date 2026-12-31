@@ -1,5 +1,12 @@
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 import streamlit as st
+
+SGT = ZoneInfo("Asia/Singapore")
+
+
+def today_sgt() -> date:
+    return datetime.now(SGT).date()
 from storage import is_github_enabled, load_logs, save_logs
 from tracker import (
     MORNING_EXERCISES,
@@ -33,7 +40,7 @@ def _routine_column(title: str, time_of_day: str, exercises: list[str]) -> None:
             st.warning(f"Select at least one {time_of_day} exercise.")
             return
         df, sha = load_logs()
-        updated = upsert_routine(df, date.today(), time_of_day, selected, note)
+        updated = upsert_routine(df, today_sgt(), time_of_day, selected, note)
         save_logs(updated, sha)
         st.rerun()
 
@@ -43,7 +50,7 @@ def main() -> None:
     if not _authenticated():
         return
 
-    today = date.today()
+    today = today_sgt()
     df, _ = load_logs()
 
     st.title(f"Exercise Tracker ({today.isoformat()})")
