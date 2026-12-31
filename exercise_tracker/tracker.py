@@ -90,7 +90,7 @@ def _month_table_html(year: int, month: int, status_map: dict[date, set[str]], t
         rows.append("<tr>" + "".join(tds) + "</tr>")
 
     return (
-        "<div style='flex:0 0 auto;width:280px;background:#ffffff;color:#0f172a;border:1px solid #e5e7eb;border-radius:16px;padding:12px;box-shadow:0 4px 18px rgba(15,23,42,.06);'>"
+        "<div style='flex:0 0 auto;width:min(420px,100%);background:#ffffff;color:#0f172a;border:1px solid #e5e7eb;border-radius:16px;padding:12px;box-shadow:0 4px 18px rgba(15,23,42,.06);'>"
         f"<div style='text-align:center;font-weight:bold;font-size:13px;margin-bottom:6px;'>{html.escape(f'{month}, {year}')}</div>"
         f"<table style='border-collapse:collapse;text-align:center;width:100%;table-layout:fixed;'>"
         f"<thead><tr>{headers}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
@@ -108,6 +108,6 @@ def render_calendar_html(df: pd.DataFrame, months_count: int = 3, today: date | 
     months = [_shift_month(today.year, today.month, -i) for i in range(months_count)]
     cards = "".join(_month_table_html(y, m, status_map, today) for y, m in months)
     return (
-        "<div style='display:flex;flex-direction:row;gap:14px;overflow-x:auto;"
+        "<div style='display:flex;flex-direction:column;gap:14px;align-items:center;"
         f"background:#f8fafc;padding:14px;border-radius:16px;'>{cards}</div>"
     )
