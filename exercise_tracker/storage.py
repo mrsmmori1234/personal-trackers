@@ -55,8 +55,10 @@ def _normalize(df: pd.DataFrame) -> pd.DataFrame:
     return out[COLUMNS]
 
 
-def load_logs() -> tuple[pd.DataFrame, str | None]:
+def load_logs(filename: str = "exercise.csv") -> tuple[pd.DataFrame, str | None]:
     cfg = _github_config()
+    if cfg:
+        cfg = {**cfg, "path": cfg["path"].rsplit("/", 1)[0] + "/" + filename}
     if cfg:
         url = f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}?ref={cfg['branch']}"
         try:
@@ -69,14 +71,19 @@ def load_logs() -> tuple[pd.DataFrame, str | None]:
             return pd.DataFrame(columns=COLUMNS), None
         raw = base64.b64decode(res.get("content", "").replace("\n", "")).decode("utf-8")
         return _normalize(pd.read_csv(StringIO(raw))), res.get("sha")
+    local = LOCAL_CSV.parent / filename
+    if local.exists():
+        return _normalize(pd.read_csv(local)), None
+    return pd.DataFrame(columns=COLUMNS), None
 
-def save_logs(df: pd.DataFrame, sha: str | None) -> None:
+def save_logs(df: pd.DataFrame, sha: str | None, filename: str = "exercise.csv") -> None:
     out = _normalize(df)
     out_for_csv = out.assign(Date=out["Date"].astype(str))
     csv_text = out_for_csv.to_csv(index=False, encoding="utf-8")
 
     cfg = _github_config()
     if cfg:
+        cfg = {**cfg, "path": cfg["path"].rsplit("/", 1)[0] + "/" + filename}
         url = f"https://api.github.com/repos/{cfg['repo']}/contents/{cfg['path']}"
         payload = {
             "message": f"Update exercise log ({datetime.now(ZoneInfo("Asia/Singapore")).date().isoformat()})",
@@ -88,5 +95,6 @@ def save_logs(df: pd.DataFrame, sha: str | None) -> None:
         _gh_api("PUT", url, cfg["token"], payload=payload)
         return
 
-    LOCAL_CSV.parent.mkdir(parents=True, exist_ok=True)
-    LOCAL_CSV.write_text(csv_text, encoding="utf-8")
+    local = LOCAL_CSV.parent / filename
+    local.parent.mkdir(parents=True, exist_ok=True)
+    local.write_text(csv_text, encoding="utf-8")
