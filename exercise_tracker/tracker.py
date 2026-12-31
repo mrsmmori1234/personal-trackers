@@ -56,21 +56,21 @@ def _shift_month(year: int, month: int, delta: int) -> tuple[int, int]:
 def _cell_style(periods: set[str], is_today: bool) -> tuple[str, str, str]:
     has_m, has_n = "Morning" in periods, "Night" in periods
     if has_m and has_n:
-        badge, bg, fg = "🌅🌙", "#e6f4ea", "#137333"
+        badge, bg, fg = "🌅🌙", "#dcfce7", "#166534"
     elif has_m:
-        badge, bg, fg = "🌅", "#fff8e1", "#8a5300"
+        badge, bg, fg = "🌅", "#fef3c7", "#92400e"
     elif has_n:
-        badge, bg, fg = "🌙", "#e8f0fe", "#174ea6"
+        badge, bg, fg = "🌙", "#dbeafe", "#1e40af"
     else:
         badge, bg, fg = "&nbsp;", "#ffffff", "#222222"
-    border = "2px solid #00a8e8" if is_today else "1px solid #5c677d"
+    border = "2px solid #2563eb" if is_today else "1px solid #e5e7eb"
     return badge, bg, f"background:{bg};color:{fg};border:{border};"
 
 
 def _month_table_html(year: int, month: int, status_map: dict[date, set[str]], today: date) -> str:
     weeks = calendar.Calendar(firstweekday=calendar.SUNDAY).monthdayscalendar(year, month)
     headers = "".join(
-        f"<th style='padding:5px 4px;border:1px solid #5c677d;font-size:11px;background:#3b4252;color:#eceff4;'>{h}</th>"
+        f"<th style='padding:5px 4px;border:1px solid #5c677d;font-size:11px;background:#f1f5f9;color:#475569;'>{h}</th>"
         for h in ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
     )
     rows = []
@@ -78,7 +78,7 @@ def _month_table_html(year: int, month: int, status_map: dict[date, set[str]], t
         tds = []
         for day in week:
             if day == 0:
-                tds.append("<td style='padding:6px 4px;border:1px solid #5c677d;background:#2e3440;height:46px;'></td>")
+                tds.append("<td style='padding:6px 4px;border:1px solid #5c677d;background:#f8fafc;height:46px;'></td>")
                 continue
             d = date(year, month, day)
             badge, _, style = _cell_style(status_map.get(d, set()), d == today)
@@ -90,7 +90,7 @@ def _month_table_html(year: int, month: int, status_map: dict[date, set[str]], t
         rows.append("<tr>" + "".join(tds) + "</tr>")
 
     return (
-        "<div style='flex:0 0 auto;width:280px;background:#2e3440;color:#eceff4;border-radius:6px;padding:8px;'>"
+        "<div style='flex:0 0 auto;width:280px;background:#ffffff;color:#0f172a;border:1px solid #e5e7eb;border-radius:16px;padding:12px;box-shadow:0 4px 18px rgba(15,23,42,.06);'>"
         f"<div style='text-align:center;font-weight:bold;font-size:13px;margin-bottom:6px;'>{html.escape(f'{month}, {year}')}</div>"
         f"<table style='border-collapse:collapse;text-align:center;width:100%;table-layout:fixed;'>"
         f"<thead><tr>{headers}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
@@ -108,5 +108,5 @@ def render_calendar_html(df: pd.DataFrame, months_count: int = 3, today: date | 
     cards = "".join(_month_table_html(y, m, status_map, today) for y, m in months)
     return (
         "<div style='display:flex;flex-direction:row;gap:14px;overflow-x:auto;"
-        f"background:#2e3440;padding:10px;border-radius:8px;'>{cards}</div>"
+        f"background:#f8fafc;padding:14px;border-radius:16px;'>{cards}</div>"
     )

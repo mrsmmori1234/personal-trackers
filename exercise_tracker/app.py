@@ -30,8 +30,26 @@ def _authenticated() -> bool:
     return False
 
 
-def _routine_column(title: str, time_of_day: str, exercises: list[str]) -> None:
-    st.subheader(title)
+CSS = """
+<style>
+#MainMenu, footer {visibility: hidden;}
+.block-container {max-width: 980px; padding-top: 2rem;}
+.hero {background: linear-gradient(120deg,#0f766e,#2563eb); color:#fff;
+  border-radius:20px; padding:26px 30px; margin-bottom:18px;
+  box-shadow:0 10px 30px rgba(37,99,235,.25);}
+.hero h1 {margin:0; font-size:2rem; letter-spacing:.02em;}
+.hero p {margin:.35rem 0 0; opacity:.88;}
+.chip {display:inline-block; padding:4px 12px; border-radius:999px;
+  background:rgba(255,255,255,.18); margin:10px 6px 0 0; font-size:.85rem;}
+div[data-testid="stVerticalBlockBorderWrapper"] {border-radius:16px;
+  box-shadow:0 4px 18px rgba(15,23,42,.06);}
+.stButton > button {border-radius:999px; font-weight:600; padding:.55rem 1rem;}
+</style>
+"""
+
+
+def _routine_column(icon: str, title: str, time_of_day: str, exercises: list[str], done: bool) -> None:
+    st.subheader(f"{icon} {title}" + ("  ✅" if done else ""))
     checks = [st.checkbox(ex, key=f"{time_of_day}_{ex}") for ex in exercises]
     note = st.text_input("Note", key=f"{time_of_day}_note")
     if st.button(f"Log {time_of_day}", key=f"btn_{time_of_day}", use_container_width=True):
@@ -46,23 +64,35 @@ def _routine_column(title: str, time_of_day: str, exercises: list[str]) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="Exercise Tracker", layout="wide")
+    st.set_page_config(page_title="Exercise Tracker", page_icon="🏃", layout="wide")
+    st.markdown(CSS, unsafe_allow_html=True)
     if not _authenticated():
         return
 
     today = today_sgt()
     df, _ = load_logs()
+    done = set(df.loc[df["Date"] == today, "TimeOfDay"]) if not df.empty else set()
+    streak = calculate_streak(df, today)
 
-    st.title(f"Exercise Tracker ({today.isoformat()})")
-    st.caption("Storage: GitHub CSV" if is_github_enabled() else "Storage: Local CSV")
-    st.metric("Streak", f"{calculate_streak(df, today)} days")
+    st.markdown(
+        f"""<div class="hero"><h1>🏃 Exercise Tracker</h1>
+        <p>{today.strftime('%A, %d %B %Y')} · Singapore</p>
+        <span class="chip">🔥 {streak} day streak</span>
+        <span class="chip">{'🌅 Morning done' if 'Morning' in done else '🌅 Morning pending'}</span>
+        <span class="chip">{'🌙 Night done' if 'Night' in done else '🌙 Night pending'}</span>
+        </div>""",
+        unsafe_allow_html=True,
+    )
 
     c1, c2 = st.columns(2)
     with c1:
-        _routine_column("Morning", "Morning", MORNING_EXERCISES)
+        with st.container(border=True):
+            _routine_column("🌅", "Morning", "Morning", MORNING_EXERCISES, "Morning" in done)
     with c2:
-        _routine_column("Night", "Night", NIGHT_EXERCISES)
+        with st.container(border=True):
+            _routine_column("🌙", "Night", "Night", NIGHT_EXERCISES, "Night" in done)
 
+    st.subheader("📅 Calendar")
     months = st.slider("Months", min_value=1, max_value=6, value=3)
     st.markdown(render_calendar_html(df, months_count=months, today=today), unsafe_allow_html=True)
 
