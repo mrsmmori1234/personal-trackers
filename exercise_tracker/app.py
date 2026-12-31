@@ -120,8 +120,7 @@ def main() -> None:
             _routine_column("🌙", "Night", "Night", NIGHT_EXERCISES, "Night" in done)
 
     st.subheader("📅 Calendar")
-    months = st.slider("Months", min_value=1, max_value=6, value=3)
-    st.markdown(render_calendar_html(df, months_count=months, today=today), unsafe_allow_html=True)
+    st.markdown(render_calendar_html(df, months_count=3, today=today), unsafe_allow_html=True)
 
 
 if __name__ == "__main__":
