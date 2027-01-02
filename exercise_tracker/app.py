@@ -27,12 +27,6 @@ PROFILES = {
         "routines": [("🌅", "Morning", "Morning", MORNING_EXERCISES),
                      ("🌙", "Night", "Night", NIGHT_EXERCISES)],
     },
-    "hitomi": {
-        "label": "Hitomi",
-        "password_key": "hitomi_password",
-        "file": "exercise_hitomi.csv",
-        "routines": [("🧘", "Daily", "Daily", ["Strength Training (5 min)"])],
-    },
 }
 
 CSS = """
@@ -65,7 +59,7 @@ def _token(profile: str) -> str:
 def _authenticated() -> str | None:
     if st.session_state.get("profile"):
         return st.session_state["profile"]
-    # Bookmark link: ?u=hitomi&k=<token>  (old links without u = naoki)
+    # Bookmark link: ?u=naoki&k=<token>  (old links without u = naoki)
     u = st.query_params.get("u", "naoki")
     if u in PROFILES and st.query_params.get("k") in (_token(u), _token("naoki") if u == "naoki" else None):
         st.session_state["profile"] = u
@@ -75,8 +69,7 @@ def _authenticated() -> str | None:
     if st.query_params.get("k") == legacy:
         st.session_state["profile"] = "naoki"
         return "naoki"
-    label = st.radio("User", [p["label"] for p in PROFILES.values()], horizontal=True)
-    profile = next(k for k, p in PROFILES.items() if p["label"] == label)
+    profile = "naoki"
     entered = st.text_input("Password", type="password")
     if st.button("Unlock"):
         if entered and entered == _password(profile):
